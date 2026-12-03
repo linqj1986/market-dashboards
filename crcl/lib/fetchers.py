@@ -1,4 +1,4 @@
-"""三数据源标准化: Yahoo(代理) / DefiLlama(直连) / 美国财政部(代理)。"""
+"""三数据源标准化: Yahoo(代理) / DefiLlama(直连) / 10Y 国债 FRED DGS10(直连, 朴素 UA)。"""
 import csv
 import io
 from datetime import date, datetime, timezone
@@ -106,13 +106,13 @@ def _parse_current(raw: dict) -> dict:
     return {"usdc_now": float(usdc["circulating"]["peggedUSD"]), "total_now": total}
 
 
-def _parse_treasury(text: str) -> dict[str, float]:
+def _parse_dgs10(text: str) -> dict[str, float]:
+    """FRED fredgraph CSV: observation_date,DGS10; 休市/缺失日为 '.'。"""
     out = {}
     for row in csv.DictReader(io.StringIO(text)):
-        m, dd, y = row["Date"].split("/")
-        v = row.get("10 Yr")
-        if v:
-            out[f"{y}-{int(m):02d}-{int(dd):02d}"] = float(v)
+        v = row.get("DGS10")
+        if v and v != ".":
+            out[row["observation_date"]] = float(v)
     return out
 
 
@@ -122,12 +122,16 @@ def _default_years(now: date | None = None) -> tuple:
     return tuple(range(2025, y + 1))
 
 
+# 10Y 国债: 财政部原 CSV 接口 (daily-treasury-rates.csv/{年}/all?...&_format=csv) 已于 2026-11 下线(404),
+# 改用 FRED DGS10 —— 财政部 10 年恒定到期收益率的 H.15 镜像, 与原接口 2025-01~2026-11 重叠 467 天逐日一致。
+# FRED 会拦截"浏览器 UA + 非 Chrome 指纹"的请求(表现为超时), 必须用朴素 UA。
+FRED_DGS10_URL = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=DGS10&cosd={start}-01-01"
+FRED_HEADERS = {"User-Agent": "market-dashboards/1.0 (https://github.com/linqj1986/market-dashboards)"}
+
+
 def treasury_10y(years=None, *, force: bool = False, offline: bool = False) -> dict[str, float]:
-    out = {}
-    for y in (years or _default_years()):
-        url = (f"https://home.treasury.gov/resource-center/data-chart-center/interest-rates/"
-               f"daily-treasury-rates.csv/{y}/all?type=daily_treasury_yield_curve"
-               f"&field_tdr_date_value={y}&page&_format=csv")
-        out.update(_parse_treasury(net.get(url, cache_name=f"ust_{y}.csv",
-                                           timeout=60, **_ckw(force, offline)).decode("utf-8-sig")))
-    return out
+    """10Y 国债收益率 {YYYY-MM-DD: %}。years 只取最早一年作为起点, 一次请求拉到最新。"""
+    start = min(years or _default_years())
+    text = net.get(FRED_DGS10_URL.format(start=start), cache_name="dgs10.csv", timeout=60,
+                   headers=FRED_HEADERS, **_ckw(force, offline)).decode("utf-8-sig")
+    return _parse_dgs10(text)

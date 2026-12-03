@@ -1,7 +1,7 @@
 """带 缓存 / 代理降级 / 重试 的 HTTP GET。
 
 代理尝试顺序: 环境变量 HTTP_PROXY/HTTPS_PROXY → 直连 → http://127.0.0.1:7890
-(Yahoo/财政部直连 403/超时，DefiLlama 直连可达 —— 顺序保证能直连的源不多绕路。)
+(Yahoo 直连 403/超时，DefiLlama/FRED 直连可达 —— 顺序保证能直连的源不多绕路。)
 validate 回调: 网络成功但校验失败(如截断的 JSON)同样计入重试, 坏数据不写缓存。
 """
 import os
@@ -35,20 +35,22 @@ def _proxy_strategies(use_fallback: bool) -> list:
     return strategies
 
 
-def _raw_get(url: str, timeout: float, proxy: str | None = None) -> bytes:
-    """单次请求。proxy=None 走直连(空 ProxyHandler 绕过系统代理)。"""
+def _raw_get(url: str, timeout: float, proxy: str | None = None,
+             headers: dict | None = None) -> bytes:
+    """单次请求。proxy=None 走直连(空 ProxyHandler 绕过系统代理)。headers 覆盖默认请求头。"""
     handlers = [urllib.request.ProxyHandler({"http": proxy, "https": proxy} if proxy else {})]
     opener = urllib.request.build_opener(*handlers)
-    req = urllib.request.Request(url, headers=_HEADERS)
+    req = urllib.request.Request(url, headers={**_HEADERS, **(headers or {})})
     with opener.open(req, timeout=timeout) as resp:
         return resp.read()
 
 
 def get(url: str, *, cache_name: str | None = None, timeout: float = 60,
         tries: int = 3, proxy_fallback: bool = True, force: bool = False,
-        validate=None, max_age: float | None = None) -> bytes:
+        validate=None, max_age: float | None = None, headers: dict | None = None) -> bytes:
     """GET url。cache_name 命中且未过期则不发网络; 否则按代理顺序轮转重试 tries 次。
-    max_age: 缓存新鲜期(秒), None = 永不过期, 超期视为 miss 重拉。"""
+    max_age: 缓存新鲜期(秒), None = 永不过期, 超期视为 miss 重拉。
+    headers: 按请求覆盖默认请求头(如 FRED 要求朴素 UA)。"""
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
     cache_file = CACHE_DIR / cache_name if cache_name else None
     if cache_file and cache_file.exists() and not force:
@@ -57,13 +59,14 @@ def get(url: str, *, cache_name: str | None = None, timeout: float = 60,
         if fresh:
             return cache_file.read_bytes()
 
+    extra = {"headers": headers} if headers else {}
     strategies = _proxy_strategies(proxy_fallback)
     last_err = None
     for attempt in range(tries):
         # 轮转: 先按顺序试完所有策略(env→直连→7890), 再从头轮转直到 tries 用尽
         proxy = strategies[attempt % len(strategies)]
         try:
-            data = _raw_get(url, timeout=timeout, proxy=proxy)
+            data = _raw_get(url, timeout=timeout, proxy=proxy, **extra)
             if validate is not None:
                 validate(data)
             if cache_file:

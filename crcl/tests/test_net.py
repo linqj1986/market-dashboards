@@ -167,6 +167,45 @@ def test_invalid_json_not_cached(monkeypatch, tmp_path):
     assert net.get_json("https://x/1", cache_name="bad.json", tries=2, proxy_fallback=False) == {"ok": 1}
 
 
+def test_get_passes_headers_to_raw_get(monkeypatch):
+    """按请求覆盖 headers(如 FRED 要求朴素 UA); 未传则不透传, 保持旧 _raw_get 签名兼容。"""
+    seen = []
+
+    def fake_raw(url, timeout, proxy=None, headers=None):
+        seen.append(headers)
+        return b"ok"
+
+    monkeypatch.setattr(net, "_raw_get", fake_raw)
+    net.get("https://x/1", headers={"User-Agent": "plain/1.0"}, tries=1, proxy_fallback=False)
+    net.get("https://x/1", tries=1, proxy_fallback=False)
+    assert seen == [{"User-Agent": "plain/1.0"}, None]
+
+
+def test_raw_get_merges_headers_over_defaults(monkeypatch):
+    captured = {}
+
+    class FakeOpener:
+        def open(self, req, timeout=None):
+            captured["headers"] = req.headers
+            class R:
+                def read(self):
+                    return b"resp"
+                def close(self):
+                    pass
+                def __enter__(self):
+                    return self
+                def __exit__(self, *a):
+                    return False
+            return R()
+
+    monkeypatch.setattr(urllib.request, "build_opener", lambda *h: FakeOpener())
+    net._raw_get("https://x/1", timeout=7, headers={"User-Agent": "plain/1.0", "Accept": "text/csv"})
+    h = {k.lower(): v for k, v in captured["headers"].items()}
+    assert h["user-agent"] == "plain/1.0"      # 覆盖默认浏览器 UA
+    assert h["accept"] == "text/csv"           # 覆盖默认 Accept
+    assert "Mozilla" not in h["user-agent"]
+
+
 def test_raw_get_passes_proxy_to_handler(monkeypatch):
     captured = {}
 

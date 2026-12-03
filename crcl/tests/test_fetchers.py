@@ -51,12 +51,32 @@ def test_defillama_total_parse():
     assert out[last_date] == pytest.approx(287.115e9, rel=0.01)  # $287B 量级
 
 
-def test_treasury_parse():
-    text = (FIX / "ust.csv").read_text()
-    out = fetchers._parse_treasury(text)
-    assert out["2026-11-13"] == pytest.approx(5.15)
-    assert out["2026-01-02"] == pytest.approx(4.19)
+def test_dgs10_parse():
+    """FRED fredgraph CSV: observation_date,DGS10; 休市日 '.' 要跳过。"""
+    text = (FIX / "dgs10.csv").read_text()
+    out = fetchers._parse_dgs10(text)
+    assert out["2026-11-13"] == pytest.approx(5.15)  # 与原财政部 CSV 同日同值
+    assert out["2025-01-02"] == pytest.approx(4.57)
+    assert "2026-11-26" not in out
     assert all(isinstance(v, float) for v in out.values())
+
+
+def test_treasury_10y_requests_fred_with_plain_ua(monkeypatch):
+    """财政部 CSV 接口已下线 → 请求 FRED DGS10; FRED 拦截浏览器 UA(超时), 必须朴素 UA。"""
+    seen = {}
+
+    def fake_get(url, **kw):
+        seen.update(url=url, **kw)
+        return (FIX / "dgs10.csv").read_bytes()
+
+    monkeypatch.setattr(fetchers.net, "get", fake_get)
+    out = fetchers.treasury_10y(years=(2025,), force=True)
+    assert seen["url"] == "https://fred.stlouisfed.org/graph/fredgraph.csv?id=DGS10&cosd=2025-01-01"
+    ua = seen["headers"]["User-Agent"]
+    assert ua and "Mozilla" not in ua
+    assert seen["force"] is True and seen["max_age"] == fetchers.FRESH
+    assert seen["cache_name"] == "dgs10.csv"
+    assert out["2026-11-13"] == pytest.approx(5.15)
 
 
 def test_current_snapshot_parse():
