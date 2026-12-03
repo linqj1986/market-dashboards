@@ -1,0 +1,264 @@
+{
+  "title": "宏观水温",
+  "generated_at": "2026-12-03T06:59:23+00:00",
+  "as_of": "2026-12-03",
+  "score": 13.44,
+  "zone": {
+    "id": "ice",
+    "label": "冰水",
+    "status": "冰水期",
+    "max": 25
+  },
+  "level_weight": 0.7,
+  "momentum_days": 90,
+  "columns": [
+    {
+      "id": "left",
+      "sections": [
+        {
+          "title": "外部宏观",
+          "groups": [
+            {
+              "id": "funding",
+              "title": "资金成本",
+              "weight_default": 20,
+              "items": [
+                {
+                  "id": "real10y",
+                  "name": "10 年期实际利率",
+                  "status": "ok",
+                  "value": 2.88,
+                  "display": "2.88%",
+                  "score": 4.3,
+                  "level": 0.5,
+                  "momentum": 13.1,
+                  "direction": -1,
+                  "as_of": "2026-12-01",
+                  "source": "FRED · DFII10（10 年期 TIPS 实际收益率）",
+                  "note": "水位参照 2016-12-05 起，2497 个有效观测，10 年窗",
+                  "level_weight": 0.7,
+                  "momentum_days": 90
+                },
+                {
+                  "id": "yield2y",
+                  "name": "2 年期美债收益率",
+                  "status": "ok",
+                  "value": 4.84,
+                  "display": "4.84%",
+                  "score": 8.9,
+                  "level": 5.2,
+                  "momentum": 17.7,
+                  "direction": -1,
+                  "as_of": "2026-12-01",
+                  "source": "FRED · DGS2",
+                  "note": "水位参照 2016-12-05 起，2497 个有效观测，10 年窗",
+                  "level_weight": 0.7,
+                  "momentum_days": 90
+                }
+              ],
+              "score": 6.6
+            }
+          ]
+        },
+        {
+          "title": null,
+          "groups": [
+            {
+              "id": "liquidity",
+              "title": "广义与美元流动性",
+              "weight_default": 20,
+              "items": [
+                {
+                  "id": "fedliq",
+                  "name": "美联储净流动性",
+                  "status": "ok",
+                  "value": 5829.706,
+                  "display": "5.83 万亿美元",
+                  "score": 54.4,
+                  "level": 50.9,
+                  "momentum": 62.7,
+                  "direction": 1,
+                  "as_of": "2026-11-25",
+                  "source": "FRED · 美联储总资产 − TGA − 隔夜逆回购，周频",
+                  "note": "水位参照 2016-11-30 起，522 个有效观测，10 年窗",
+                  "level_weight": 0.7,
+                  "momentum_days": 90
+                },
+                {
+                  "id": "dollar",
+                  "name": "广义美元指数",
+                  "status": "ok",
+                  "value": 123.9881,
+                  "display": "124.0",
+                  "score": 7.6,
+                  "level": 7.8,
+                  "momentum": 7.2,
+                  "direction": -1,
+                  "as_of": "2026-11-27",
+                  "source": "FRED · DTWEXBGS（Nominal Broad U.S. Dollar Index）",
+                  "note": "水位参照 2016-11-29 起，2494 个有效观测，10 年窗",
+                  "level_weight": 0.7,
+                  "momentum_days": 90
+                },
+                {
+                  "id": "m2",
+                  "name": "全球 M2 同比",
+                  "status": "ok",
+                  "value": 5.893417,
+                  "display": "5.89%",
+                  "score": 66.6,
+                  "level": 67.1,
+                  "momentum": 65.4,
+                  "direction": 1,
+                  "as_of": "2026-10-01",
+                  "source": "FRED · 美国 M2 同比（按美元市值近似加权）",
+                  "note": "水位参照 2016-11-01 起，120 个有效观测，10 年窗；近似口径：FRED 非美 M2 序列多数已停更，当前仅 美国 M2 同比",
+                  "level_weight": 0.7,
+                  "momentum_days": 90
+                }
+              ],
+              "score": 42.9
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "right",
+      "sections": [
+        {
+          "title": "加密资金",
+          "groups": [
+            {
+              "id": "stablecoin",
+              "title": "稳定币资金",
+              "weight_default": 29,
+              "items": [
+                {
+                  "id": "sc30",
+                  "name": "稳定币市值 · 30 日增速",
+                  "status": "ok",
+                  "value": -4.474204,
+                  "display": "−4.47%",
+                  "score": 3.9,
+                  "level": 2.1,
+                  "momentum": 8.3,
+                  "direction": 1,
+                  "as_of": "2026-12-03",
+                  "source": "DefiLlama · 稳定币总市值",
+                  "note": "水位参照 2023-12-04 起，1096 个有效观测，3 年窗",
+                  "level_weight": 0.7,
+                  "momentum_days": 90
+                },
+                {
+                  "id": "sc90",
+                  "name": "稳定币市值 · 90 日增速",
+                  "status": "ok",
+                  "value": -6.329229,
+                  "display": "−6.33%",
+                  "score": 10.1,
+                  "level": 0.0,
+                  "momentum": 33.7,
+                  "direction": 1,
+                  "as_of": "2026-12-03",
+                  "source": "DefiLlama · 稳定币总市值",
+                  "note": "水位参照 2023-12-04 起，1096 个有效观测，3 年窗",
+                  "level_weight": 0.7,
+                  "momentum_days": 90
+                }
+              ],
+              "score": 7.0
+            },
+            {
+              "id": "institutional",
+              "title": "机构买盘",
+              "weight_default": 25,
+              "items": [
+                {
+                  "id": "etf",
+                  "name": "现货 ETF · 30 日净流量",
+                  "status": "ok",
+                  "value": -87.978,
+                  "display": "−87.98 亿美元",
+                  "score": 0.6,
+                  "level": 0.2,
+                  "momentum": 1.5,
+                  "direction": 1,
+                  "as_of": "2026-12-02",
+                  "source": "Farside · BTC+ETH 现货 ETF 日净流量合计",
+                  "note": "水位参照 2024-02-21 起，712 个有效观测，3 年窗，实际跨度未满 3 年；占 BTC+ETH 流通市值 −0.6564%（CoinGecko）",
+                  "level_weight": 0.7,
+                  "momentum_days": 90
+                },
+                {
+                  "id": "cbpremium",
+                  "name": "Coinbase 溢价 · 14 日均值",
+                  "status": "ok",
+                  "value": -0.141807,
+                  "display": "−0.1418%",
+                  "score": 4.9,
+                  "level": 2.9,
+                  "momentum": 9.7,
+                  "direction": 1,
+                  "as_of": "2026-12-02",
+                  "source": "Coinbase BTC-USD vs 币安/OKX BTC-USDT 日收盘",
+                  "note": "水位参照 2023-12-03 起，1096 个有效观测，3 年窗",
+                  "level_weight": 0.7,
+                  "momentum_days": 90
+                }
+              ],
+              "score": 2.8
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "items_status": {
+    "real10y": {
+      "status": "ok",
+      "source": "FRED · DFII10（10 年期 TIPS 实际收益率）",
+      "reason": null
+    },
+    "yield2y": {
+      "status": "ok",
+      "source": "FRED · DGS2",
+      "reason": null
+    },
+    "fedliq": {
+      "status": "ok",
+      "source": "FRED · 美联储总资产 − TGA − 隔夜逆回购，周频",
+      "reason": null
+    },
+    "dollar": {
+      "status": "ok",
+      "source": "FRED · DTWEXBGS（Nominal Broad U.S. Dollar Index）",
+      "reason": null
+    },
+    "m2": {
+      "status": "ok",
+      "source": "FRED · 美国 M2 同比（按美元市值近似加权）",
+      "reason": null
+    },
+    "sc30": {
+      "status": "ok",
+      "source": "DefiLlama · 稳定币总市值",
+      "reason": null
+    },
+    "sc90": {
+      "status": "ok",
+      "source": "DefiLlama · 稳定币总市值",
+      "reason": null
+    },
+    "etf": {
+      "status": "ok",
+      "source": "Farside · BTC+ETH 现货 ETF 日净流量合计",
+      "reason": null
+    },
+    "cbpremium": {
+      "status": "ok",
+      "source": "Coinbase BTC-USD vs 币安/OKX BTC-USDT 日收盘",
+      "reason": null
+    }
+  }
+}

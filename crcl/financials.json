@@ -1,0 +1,171 @@
+{
+ "updated": "2026-11-05",
+ "note": "季度财务人工核录自 Circle IR 新闻稿 + SEC EDGAR (10-Q/10-K/424B4)。reportedOn=财报生效交易日(盘后发布次日)。shares.ps=原站常数隐含股数(历史市值近似口径)。",
+ "gate": "2025-11-12",
+ "shares": {
+  "float": 253890000,
+  "diluted": 267800000,
+  "ps": 256553104.002572,
+  "float_as_of": "2026-07-30",
+  "diluted_as_of": "2026Q3"
+ },
+ "coinbase_pct": 62.4,
+ "quarters": [
+  {
+   "q": "2024Q1",
+   "end": "2024-03-31",
+   "reported": true,
+   "reserve": 359639000,
+   "other": 5455000,
+   "total": 365094000,
+   "ebitda": 76258000,
+   "reportedOn": "2025-06-05"
+  },
+  {
+   "q": "2024Q2",
+   "end": "2024-06-30",
+   "reported": true,
+   "reserve": 423263000,
+   "other": 6767000,
+   "total": 430030000,
+   "ebitda": 82603000,
+   "reportedOn": "2025-06-05"
+  },
+  {
+   "q": "2024Q3",
+   "end": "2024-09-30",
+   "reported": true,
+   "reserve": 445215000,
+   "other": 547000,
+   "total": 445762000,
+   "ebitda": 93285000,
+   "reportedOn": "2025-06-05"
+  },
+  {
+   "q": "2024Q4",
+   "end": "2024-12-31",
+   "reported": true,
+   "reserve": 432967000,
+   "other": 2400000,
+   "total": 435367000,
+   "ebitda": 32725000,
+   "reportedOn": "2025-06-05"
+  },
+  {
+   "q": "2025Q1",
+   "end": "2025-03-31",
+   "reported": true,
+   "reserve": 557911000,
+   "other": 20662000,
+   "total": 578573000,
+   "ebitda": 122439000,
+   "reportedOn": "2025-06-05"
+  },
+  {
+   "q": "2025Q2",
+   "end": "2025-06-30",
+   "reported": true,
+   "reserve": 634274000,
+   "other": 23804000,
+   "total": 658078000,
+   "ebitda": 133000000,
+   "reportedOn": "2025-08-07"
+  },
+  {
+   "q": "2025Q3",
+   "end": "2025-09-30",
+   "reported": true,
+   "reserve": 711241000,
+   "other": 28518000,
+   "total": 739759000,
+   "ebitda": 171476000,
+   "reportedOn": "2025-11-12"
+  },
+  {
+   "q": "2025Q4",
+   "end": "2025-12-31",
+   "reported": true,
+   "reserve": 733396000,
+   "other": 36836000,
+   "total": 770232000,
+   "ebitda": 175910000,
+   "reportedOn": "2026-02-25"
+  },
+  {
+   "q": "2026Q1",
+   "end": "2026-03-31",
+   "reported": true,
+   "reserve": 652508000,
+   "other": 41625000,
+   "total": 694133000,
+   "ebitda": 151401000,
+   "reportedOn": "2026-05-12"
+  },
+  {
+   "q": "2026Q2",
+   "end": "2026-06-30",
+   "reported": true,
+   "reserve": 667733000,
+   "other": 33582000,
+   "total": 701315000,
+   "ebitda": 143478000,
+   "reportedOn": "2026-08-05"
+  },
+  {
+   "q": "2026Q3",
+   "end": "2026-09-30",
+   "reported": true,
+   "reserve": 657624000,
+   "other": 207264000,
+   "total": 864888000,
+   "ebitda": 316662000,
+   "reportedOn": "2026-11-04",
+   "arc_presale_note": "其他营收包含约 1.82 亿美元 ARC 代币预售收入",
+   "usdc_avg": 73300000000,
+   "usdc_end": 73900000000,
+   "usdc_end_yoy": 0.0,
+   "reserve_yield": 3.5,
+   "yield_bps_chg": -61,
+   "rldc": 453000000,
+   "nrm": 37.8,
+   "opex": 139000000,
+   "volume": 13900000000000,
+   "wallets": 7300000
+  },
+  {
+   "q": "2026Q4",
+   "end": "2026-12-31",
+   "reported": false,
+   "reserve": null,
+   "other": null,
+   "total": null,
+   "ebitda": null,
+   "reportedOn": null
+  }
+ ],
+ "guidance": {
+  "scope": "2026 全年 · 2026Q3 管理层最新口径",
+  "rows": [
+   {
+    "metric": "USDC 流通量",
+    "guide": "40% CAGR",
+    "read": "维持周期内多年目标"
+   },
+   {
+    "metric": "其他营收",
+    "guide": "$310M–$330M",
+    "read": "与上季指引一致,包含 ARC Token 预售收入"
+   },
+   {
+    "metric": "RLDC 利润率",
+    "guide": "41.7%–43.7%",
+    "read": "与上季指引一致"
+   },
+   {
+    "metric": "调整后经营费用",
+    "guide": "$570M–$585M",
+    "read": "维持不变"
+   }
+  ]
+ }
+}

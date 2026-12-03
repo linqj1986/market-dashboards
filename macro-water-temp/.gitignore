@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+.venv/
+dist/
+fetch_log.txt
+.DS_Store
+Thumbs.db

@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="宏观水温：宏观与加密资金因子百分位评分仪表盘">
+  <title>宏观水温</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <div class="container">
+    <header class="page-head">
+      <nav class="nav"></nav>
+      <h1>宏观水温</h1>
+      <p class="subtitle" id="subtitle">加载中…</p>
+    </header>
+
+    <section class="score-panel" aria-label="综合水温">
+      <div class="score-main">
+        <span class="score" id="score">--</span>
+        <span class="score-max">/ 100</span>
+      </div>
+      <div class="status" id="status">—</div>
+      <div class="gauge">
+        <div class="gauge-bar" id="gauge-bar">
+          <span class="zone zone-ice"></span>
+          <span class="zone zone-cold"></span>
+          <span class="zone zone-warm"></span>
+          <span class="zone zone-boil"></span>
+          <span class="marker" id="marker" hidden></span>
+        </div>
+        <div class="gauge-labels" id="gauge-labels">
+          <span data-zone="ice">冰水</span>
+          <span data-zone="cold">偏冷</span>
+          <span data-zone="warm">温水</span>
+          <span data-zone="boil">沸水</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="factors" aria-label="因子与权重">
+      <div class="factors-head">
+        <h2>因子与权重</h2>
+        <button type="button" class="ghost-btn" id="reset-weights">恢复默认权重</button>
+      </div>
+      <p class="factors-desc">有效因子按比例分配权重。水温的水平分占 <span id="lw">70</span>%，<span id="md">90</span> 日动量分占 <span id="mw">30</span>%。</p>
+      <div class="columns" id="columns"></div>
+    </section>
+
+    <footer class="foot" id="foot"></footer>
+  </div>
+</body>
+</html>

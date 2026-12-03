@@ -1,0 +1,361 @@
+/* 宏观水温 · 配色取自原仪表盘截图 */
+:root {
+  color-scheme: dark;
+  --bg: #101920;
+  --panel: #16222e;
+  --card: #17212b;
+  --line: #243040;
+  --line-strong: #2f383f;
+  --panel-edge: #303c48;
+  --text: #e6eef5;
+  --text-bright: #f8ffff;
+  --muted: #9aa4ae;
+  --dim: #6c757e;
+  --accent: #c3daf9;
+  --zone-ice: #335d97;
+  --zone-cold: #8cb6cf;
+  --zone-warm: #e2ba74;
+  --zone-boil: #d97661;
+  --brand: #8cb6cf;
+  --radius: 10px;
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+html { background: var(--bg); }
+
+body {
+  margin: 0;
+  font-family: var(--font);
+  color: var(--text);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+.container {
+  max-inline-size: 1820px;
+  margin-inline: auto;
+  padding: clamp(16px, 3vw, 28px) clamp(16px, 3vw, 54px) 64px;
+}
+
+/* ---------- 头部 ---------- */
+/* 站点级菜单: 各资产链接由上级 build_all.py 构建时注入 <nav class="nav">; 未注入时不占位 */
+.nav {
+  display: flex;
+  gap: 14px;
+  margin: 0 0 10px;
+  font-size: 13px;
+}
+.nav a { color: var(--muted); text-decoration: none; }
+.nav a:hover { color: var(--text); }
+.nav:empty { display: none; }
+
+.page-head h1 {
+  margin: 0;
+  font-size: 36px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--text-bright);
+}
+.subtitle {
+  margin: 10px 0 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+/* ---------- 总分面板 ---------- */
+.score-panel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 40px;
+  margin-block-start: 40px;
+  padding: 28px 36px 24px;
+  background: var(--panel);
+  border-block: 1px solid var(--panel-edge);
+  border-radius: var(--radius);
+}
+.score-main {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+}
+.score {
+  font-size: 68px;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--text-bright);
+  font-variant-numeric: tabular-nums;
+}
+.score-max {
+  font-size: 20px;
+  color: var(--muted);
+}
+.status {
+  font-size: 22px;
+  color: var(--accent);
+  white-space: nowrap;
+}
+.status[data-zone="cold"] { color: var(--zone-cold); }
+.status[data-zone="warm"] { color: var(--zone-warm); }
+.status[data-zone="boil"] { color: var(--zone-boil); }
+.status[data-zone="unknown"] { color: var(--dim); }
+
+.gauge {
+  flex: 1 1 520px;
+  min-inline-size: 0;
+  margin-inline-start: 56px;
+}
+.gauge-bar {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  block-size: 14px;
+  border-radius: 7px;
+  overflow: clip;
+}
+.zone-ice  { background: var(--zone-ice); }
+.zone-cold { background: var(--zone-cold); }
+.zone-warm { background: var(--zone-warm); }
+.zone-boil { background: var(--zone-boil); }
+.marker {
+  position: absolute;
+  inset-block: -3px;
+  inline-size: 3px;
+  margin-inline-start: -1.5px;
+  background: var(--text-bright);
+  border-radius: 2px;
+  box-shadow: 0 0 0 2px rgb(16 25 32 / 0.7);
+  transition: inset-inline-start 0.4s ease;
+}
+.gauge-labels {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  margin-block-start: 10px;
+  font-size: 15px;
+  color: var(--dim);
+  text-align: center;
+}
+.gauge-labels span[data-active="true"] {
+  color: var(--text-bright);
+  font-weight: 600;
+}
+
+/* ---------- 因子区 ---------- */
+.factors { margin-block-start: 44px; }
+.factors-head {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.factors-head h2 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 600;
+  color: var(--text-bright);
+}
+.ghost-btn {
+  margin-inline-start: auto;
+  padding: 7px 14px;
+  font: inherit;
+  font-size: 14px;
+  color: var(--muted);
+  background: transparent;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background-color 0.15s, color 0.15s;
+}
+.ghost-btn:hover { background: #18222c; color: var(--text); }
+.ghost-btn:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.factors-desc {
+  margin: 8px 0 36px;
+  font-size: 16px;
+  color: var(--muted);
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 26px;
+  align-items: start;
+}
+@media (max-width: 1000px) {
+  .columns { grid-template-columns: minmax(0, 1fr); }
+}
+
+.sec-label {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--text-bright);
+}
+.col-section + .col-section { margin-block-start: 19px; }
+
+/* ---------- 卡片 ---------- */
+.card {
+  margin-block-start: 16px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.card-head {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+  padding: 20px 24px 16px;
+}
+.card-head h3 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 600;
+  color: var(--text-bright);
+}
+.card-score {
+  margin-inline-start: auto;
+  font-size: 17px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 88px;
+  align-items: start;
+  column-gap: 28px;
+  padding: 18px 24px;
+  border-block-start: 1px solid var(--line);
+}
+.item-main { min-inline-size: 0; }
+.item-name {
+  font-size: 17px;
+  color: var(--text);
+}
+.item-note {
+  margin-block-start: 6px;
+  font-size: 14px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.item-value {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--text-bright);
+  text-align: end;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  line-height: 26px;
+}
+.item-score {
+  font-size: 17px;
+  color: #bcc6d0;
+  text-align: end;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  line-height: 26px;
+}
+.item[data-status="unavailable"] .item-value,
+.item[data-status="unavailable"] .item-score { color: var(--dim); }
+.item[data-status="stale"] .item-value { color: var(--zone-warm); }
+
+.weight-row {
+  display: grid;
+  grid-template-columns: auto minmax(120px, 320px) auto;
+  align-items: center;
+  gap: 22px;
+  padding: 12px 24px 14px;
+  border-block-start: 1px solid var(--line);
+}
+.weight-row label {
+  font-size: 15px;
+  color: var(--muted);
+}
+.weight-text {
+  margin-inline-start: auto;
+  font-size: 15px;
+  color: var(--muted);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.weight-text b {
+  font-weight: 600;
+  color: var(--text);
+}
+
+/* 滑块：原生 range + 自绘轨道（WebKit / Firefox 分开写） */
+input[type="range"] {
+  --track: #2b3642;
+  --fill: var(--brand);
+  --thumb: var(--text-bright);
+  --p: 0%;
+  inline-size: 100%;
+  block-size: 28px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  accent-color: var(--brand);
+}
+input[type="range"]::-webkit-slider-runnable-track {
+  block-size: 6px;
+  border-radius: 999px;
+  background: linear-gradient(to right, var(--fill) var(--p), var(--track) var(--p));
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  inline-size: 16px;
+  block-size: 16px;
+  margin-block-start: -5px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--thumb);
+}
+input[type="range"]::-moz-range-track {
+  block-size: 6px;
+  border-radius: 999px;
+  background: var(--track);
+}
+input[type="range"]::-moz-range-progress {
+  block-size: 6px;
+  border-radius: 999px;
+  background: var(--fill);
+}
+input[type="range"]::-moz-range-thumb {
+  inline-size: 16px;
+  block-size: 16px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--thumb);
+}
+input[type="range"]:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 4px;
+}
+
+/* ---------- 页脚 ---------- */
+.foot {
+  margin-block-start: 26px;
+  font-size: 13px;
+  color: var(--dim);
+}
+.foot .warn { color: var(--zone-warm); }
+
+.error-box {
+  margin-block-start: 26px;
+  padding: 18px 24px;
+  border: 1px solid var(--zone-boil);
+  border-radius: var(--radius);
+  color: var(--text);
+}
+
+@media (max-width: 640px) {
+  .score-main { padding-inline-start: 0; }
+  .score { font-size: 44px; }
+  .item { grid-template-columns: minmax(0, 1fr) auto; }
+  .item-score { grid-column: 2; font-size: 15px; }
+  .weight-row { grid-template-columns: auto 1fr; }
+  .weight-text { grid-column: 1 / -1; margin-inline-start: 0; }
+}

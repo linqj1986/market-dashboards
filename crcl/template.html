@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CRCL · Circle 数据看板</title>
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js" charset="utf-8"></script>
+<style>
+  :root {
+    --page: #0d0d0d;
+    --card: #1a1a19;
+    --card2: #161615;
+    --ink: #ffffff;
+    --ink2: #c3c2b7;
+    --mut: #898781;
+    --grid: #2c2c2a;
+    --hair: rgba(255,255,255,0.10);
+    --blue: #3987e5;
+    --orange: #d95926;
+    --aqua: #199e70;
+    --violet: #9085e9;
+    --red: #e66767;
+    --up: #0ca30c;
+    --down: #e66767;
+    color-scheme: dark;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--page);
+    color: var(--ink2);
+    font-family: system-ui, -apple-system, "PingFang SC", "Segoe UI", sans-serif;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 28px 80px; }
+  a { color: var(--blue); text-decoration: none; }
+  .up { color: var(--up); }
+  .down { color: var(--down); }
+  .mut { color: var(--mut); }
+  .strong { color: var(--ink); }
+
+  /* ── 顶栏: 标题 + 锚点 + 区间筛选 ── */
+  .topbar {
+    position: sticky; top: 0; z-index: 50;
+    background: rgba(13,13,13,0.92); backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--hair);
+  }
+  .topbar-in {
+    max-width: 1080px; margin: 0 auto; padding: 10px 28px;
+    display: flex; align-items: center; gap: 18px; flex-wrap: wrap;
+  }
+  .brand { font-weight: 700; color: var(--ink); font-size: 15px; letter-spacing: 0.02em; white-space: nowrap; }
+  .brand small { color: var(--mut); font-weight: 400; margin-left: 8px; }
+  .nav { display: flex; gap: 14px; font-size: 13px; flex-wrap: wrap; }
+  .nav a { color: var(--mut); }
+  .nav a:hover { color: var(--ink); }
+  .range { margin-left: auto; display: flex; gap: 4px; align-items: center; }
+  .range .rlab { font-size: 12px; color: var(--mut); margin-right: 4px; }
+  .range button {
+    background: none; border: 1px solid var(--hair); color: var(--ink2);
+    font: inherit; font-size: 12px; padding: 3px 12px; border-radius: 99px; cursor: pointer;
+  }
+  .range button:hover { color: var(--ink); border-color: var(--mut); }
+  .range button.on { background: var(--ink); color: var(--page); border-color: var(--ink); font-weight: 600; }
+
+  /* ── HERO ── */
+  .hero { padding: 56px 0 36px; border-bottom: 1px solid var(--hair); }
+  .hero .date { font-size: 13px; color: var(--mut); letter-spacing: 0.06em; }
+  .hero-row { display: flex; align-items: baseline; gap: 20px; flex-wrap: wrap; margin-top: 10px; }
+  .hero-price { font-size: 72px; font-weight: 700; color: var(--ink); letter-spacing: -0.02em; line-height: 1; }
+  .hero-chip { font-size: 20px; font-weight: 600; }
+  .hero-sub { font-size: 14px; color: var(--mut); margin-top: 14px; max-width: 640px; }
+  .byline { font-size: 13.5px; color: var(--ink2); margin-top: 10px; }
+  .byline a { color: var(--blue); }
+  .byline a:hover { text-decoration: underline; }
+  .metrics {
+    margin-top: 32px; display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(158px, 1fr));
+    border: 1px solid var(--hair); border-radius: 12px; overflow: hidden;
+  }
+  .metric { padding: 16px 18px; border-right: 1px solid var(--hair); background: var(--card2); }
+  .metric:last-child { border-right: none; }
+  .metric .k { font-size: 12px; color: var(--mut); }
+  .metric .v { font-size: 21px; font-weight: 650; color: var(--ink); margin-top: 3px; }
+  .metric .s { font-size: 12px; color: var(--mut); margin-top: 2px; }
+
+  /* ── 观点 ── */
+  .note {
+    margin-top: 28px; padding: 18px 22px;
+    border-left: 3px solid var(--blue); background: var(--card2); border-radius: 0 10px 10px 0;
+    font-size: 14px; color: var(--ink2);
+  }
+  .note .who { font-size: 12px; color: var(--mut); margin-bottom: 6px; }
+
+  /* ── 分节 ── */
+  section { padding: 52px 0 8px; }
+  .sec-head { display: flex; align-items: baseline; gap: 16px; margin-bottom: 8px; }
+  .sec-no {
+    font-size: 44px; font-weight: 800; color: transparent;
+    -webkit-text-stroke: 1px var(--grid); letter-spacing: 0.02em; line-height: 1;
+  }
+  .sec-title { font-size: 22px; font-weight: 700; color: var(--ink); }
+  .sec-sub { font-size: 13.5px; color: var(--mut); margin: 2px 0 24px 60px; max-width: 720px; }
+
+  /* ── tile 网格 ── */
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; margin-bottom: 18px; }
+  .tile { background: var(--card); border: 1px solid var(--hair); border-radius: 12px; padding: 18px 20px 14px; }
+  .tile .k { font-size: 12.5px; color: var(--mut); }
+  .tile .v { font-size: 27px; font-weight: 650; color: var(--ink); margin-top: 4px; line-height: 1.2; }
+  .tile .s { font-size: 12.5px; color: var(--mut); margin-top: 6px; }
+  .tile .rows { margin-top: 8px; font-size: 13.5px; }
+  .tile .rows > div { display: flex; justify-content: space-between; padding: 5px 0; border-top: 1px solid var(--hair); }
+  .tile .rows > div:first-child { border-top: none; }
+  .tile .spark { margin-top: 10px; }
+
+  /* ── 买入信号分 ── */
+  .score-wrap {
+    display: grid; grid-template-columns: 250px 1fr; gap: 30px; align-items: center;
+    background: var(--card); border: 1px solid var(--hair); border-radius: 12px;
+    padding: 24px 26px; margin-bottom: 14px;
+  }
+  .score-left .k { font-size: 12.5px; color: var(--mut); }
+  .score-num { font-size: 68px; font-weight: 800; line-height: 1.05; letter-spacing: -0.02em; }
+  .score-outof { font-size: 12px; color: var(--mut); margin-top: 2px; }
+  .score-zone { display: inline-block; margin-top: 12px; padding: 5px 14px; border-radius: 99px; font-size: 13.5px; font-weight: 600; }
+  .score-bars { min-width: 0; }
+  .sbar { margin-bottom: 14px; }
+  .sbar .lab { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; color: var(--ink2); flex-wrap: wrap; }
+  .sbar .track { position: relative; height: 10px; margin-top: 6px; background: var(--card2); border: 1px solid var(--hair); border-radius: 99px; }
+  .sbar .fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 99px; }
+  .sbar .tick { position: absolute; top: -3px; bottom: -3px; width: 1px; background: var(--mut); }
+  .score-note { font-size: 12px; color: var(--mut); margin-top: 6px; line-height: 1.5; }
+  .gauge-t { font-size: 12px; color: var(--mut); margin: 14px 0 8px; }
+  .gauge { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
+  .gchip { padding: 9px 11px; border-radius: 10px; background: var(--card2); border: 1px solid var(--hair); min-width: 0; }
+  .gchip.scored { border-color: #199e7088; box-shadow: inset 0 0 0 1px #199e7033; }
+  .gchip .gl { font-size: 11.5px; color: var(--mut); display: flex; justify-content: space-between; gap: 6px; align-items: center; }
+  .gchip .gtag { font-size: 10px; padding: 1px 6px; border-radius: 99px; background: #199e7026; color: #199e70; white-space: nowrap; }
+  .gchip .gv { font-size: 17px; font-weight: 600; margin-top: 3px; font-variant-numeric: tabular-nums; }
+  .gchip.up .gv { color: #199e70; } .gchip.down .gv { color: #d95926; } .gchip.flat .gv { color: var(--ink2); } .gchip.ok .gv { color: #199e70; }
+  .gchip .gn { font-size: 11px; color: var(--mut); margin-top: 3px; line-height: 1.4; }
+  .gchip.veto .gv { font-size: 14px; }
+  .hint {
+    margin-bottom: 14px; padding: 14px 20px;
+    background: var(--card2); border: 1px solid var(--hair); border-left: 3px solid var(--blue);
+    border-radius: 0 10px 10px 0; font-size: 13px;
+  }
+  .hint-t { color: var(--ink); font-weight: 600; margin-bottom: 6px; }
+  .hint-l { color: var(--ink2); padding: 2px 0; }
+  .hint b { color: var(--ink); }
+  .zone-ladder { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
+  .zone-chip { font-size: 12.5px; padding: 5px 13px; border-radius: 99px; border: 1px solid; white-space: nowrap; }
+
+  /* ── 使用手册 ── */
+  .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; margin-bottom: 18px; }
+  .step { background: var(--card); border: 1px solid var(--hair); border-radius: 12px; padding: 18px 20px; font-size: 13.5px; }
+  .step .n { font-size: 26px; font-weight: 800; color: var(--blue); line-height: 1; margin-bottom: 8px; }
+  .step b { color: var(--ink); }
+  .warn {
+    margin-bottom: 18px; padding: 16px 20px;
+    border-left: 3px solid var(--orange); background: var(--card2); border-radius: 0 10px 10px 0;
+    font-size: 13.5px;
+  }
+  .warn b { color: var(--ink); }
+  details.dict { background: var(--card); border: 1px solid var(--hair); border-radius: 12px; margin-bottom: 12px; overflow: hidden; }
+  details.dict summary { cursor: pointer; padding: 14px 20px; font-size: 14px; color: var(--ink); font-weight: 600; list-style: none; }
+  details.dict summary::-webkit-details-marker { display: none; }
+  details.dict summary::before { content: '▸  '; color: var(--mut); }
+  details.dict[open] summary::before { content: '▾  '; }
+  details.dict .dbody { padding: 0 6px 6px; }
+  .faq { background: var(--card); border: 1px solid var(--hair); border-radius: 12px; padding: 16px 20px; font-size: 13.5px; margin-bottom: 12px; }
+  .faq .q { color: var(--ink); font-weight: 600; margin-bottom: 5px; }
+
+  /* ── 图卡 ── */
+  .chart-card { background: var(--card); border: 1px solid var(--hair); border-radius: 12px; padding: 18px 12px 6px; margin-bottom: 18px; }
+  .chart-card h3 { font-size: 14.5px; font-weight: 600; color: var(--ink); padding: 0 10px 4px; }
+  .chart-card .cap { font-size: 12.5px; color: var(--mut); padding: 0 10px 8px; }
+  .plot { width: 100%; height: 400px; }
+  .plot.tall { height: 480px; }
+  .plot.short { height: 240px; }
+
+  /* ── 表格 ── */
+  .tbl-wrap { overflow-x: auto; border: 1px solid var(--hair); border-radius: 12px; margin-bottom: 10px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; min-width: 640px; }
+  th, td { text-align: right; padding: 10px 14px; border-bottom: 1px solid var(--hair); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  th:first-child, td:first-child { text-align: left; }
+  th { color: var(--mut); font-weight: 500; font-size: 12.5px; background: var(--card2); }
+  td { color: var(--ink2); }
+  tr:last-child td { border-bottom: none; }
+  tr.pending td { color: var(--mut); font-style: italic; text-align: left; }
+  tr.pending td:first-child { font-style: normal; }
+  .tbl-note { font-size: 12.5px; color: var(--mut); margin-bottom: 18px; }
+
+  /* ── 尾部 ── */
+  footer { margin-top: 64px; padding-top: 28px; border-top: 1px solid var(--hair); font-size: 13px; color: var(--mut); }
+  footer h4 { color: var(--ink2); font-size: 13.5px; margin: 18px 0 6px; }
+  footer ul { margin-left: 18px; }
+  footer li { margin: 3px 0; }
+
+  /* ── 手机端(≤700px): 纯增强,桌面端不受影响 ── */
+  @media (max-width: 700px) {
+    .wrap { padding: 0 14px 60px; }
+    .topbar-in { padding: 8px 14px 6px; gap: 8px; }
+    .brand small { display: none; }
+    /* 导航不再隐藏,改为横向滑动条 */
+    .nav {
+      order: 3; width: 100%; flex-wrap: nowrap; overflow-x: auto;
+      -webkit-overflow-scrolling: touch; scrollbar-width: none; gap: 16px;
+    }
+    .nav::-webkit-scrollbar { display: none; }
+    .nav a { white-space: nowrap; padding: 2px 0; }
+    .range { margin-left: auto; }
+    .hero { padding: 28px 0 22px; }
+    .hero-price { font-size: 46px; }
+    .hero-chip { font-size: 16px; }
+    .hero-row { gap: 12px; margin-top: 8px; }
+    .metrics { grid-template-columns: 1fr 1fr; }
+    .metric { border-right: 1px solid var(--hair); border-bottom: 1px solid var(--hair); padding: 12px 14px; }
+    .metric:nth-child(2n) { border-right: none; }
+    .metric:nth-last-child(-n+2) { border-bottom: none; }
+    .metric .v { font-size: 18px; }
+    section { padding: 36px 0 6px; }
+    .sec-no { font-size: 28px; }
+    .sec-title { font-size: 19px; }
+    .sec-sub { margin-left: 0; }
+    .tile { padding: 14px 16px 12px; }
+    .tile .v { font-size: 22px; }
+    .plot { height: 300px; }
+    .plot.tall { height: 430px; }
+    .plot.short { height: 260px; }
+    .chart-card { padding: 14px 6px 4px; }
+    .score-wrap { grid-template-columns: 1fr; gap: 16px; padding: 18px 16px; }
+    .score-num { font-size: 50px; }
+    th, td { padding: 8px 10px; font-size: 12.5px; }
+    table { min-width: 560px; }
+    /* 词典/FAQ 是长文本,不该横向滚动 —— 让它自然换行 */
+    details.dict table { min-width: 0; }
+    details.dict td { white-space: normal; text-align: left; }
+    details.dict td:first-child { white-space: nowrap; vertical-align: top; }
+    .step { padding: 14px 16px; }
+    .faq { padding: 12px 14px; }
+    .hint { padding: 12px 14px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar"><div class="topbar-in">
+  <div class="brand">CRCL 数据看板<small>Circle Internet Group</small></div>
+  <nav class="nav">
+    <a href="#s0">00 买入信号分</a>
+    <a href="#s1">01 USDC 基本面</a>
+    <a href="#s2">02 营收与利润</a>
+    <a href="#s3">03 估值</a>
+    <a href="#s4">04 技术面</a>
+    <a href="#s5">05 使用手册</a>
+  </nav>
+  <div class="range" id="rangeCtl">
+    <span class="rlab">区间</span>
+    <button data-r="90">90天</button>
+    <button data-r="180">180天</button>
+    <button data-r="all" class="on">全部</button>
+  </div>
+</div></div>
+
+<div class="wrap">
+
+<!-- ══ HERO ══ -->
+<header class="hero">
+  {{hero.date}}
+  <div class="hero-row">
+    {{hero.price}}
+    {{hero.chg}}
+    {{hero.score_chip}}
+  </div>
+  {{hero.sub}}
+  <div class="byline">作者 <span class="strong">子琦</span> · <a href="https://x.com/Seanzhao1105" target="_blank" rel="noopener">𝕏 @Seanzhao1105</a></div>
+
+  {{hero.metrics}}
+
+  
+</header>
+
+
+<!-- ══ 00 买入信号分 ══ -->
+<section id="s0">
+  <div class="sec-head"><div class="sec-no">00</div><div class="sec-title">买入信号分</div></div>
+  <div class="sec-sub">把「什么时候该买」写成不受情绪影响的规则: <b>v6</b>(2026-11-01 起): 总分 = (估值层 0–80 + RSI 恐慌层 0–20 + 基本面层 ±10) × 1.3 × 否决乘数,封顶 130。基本面层按 USDC 180 天变化双向打分: 横盘 0 分、涨 15% 加满 10 分、缩 15% 扣满 10 分。否决乘数只看市占率: 90 天掉超 2.5 个百分点才打折,USDC 绝对量缩水不触发(全市场一起缩是周期,份额被对手抢走才是 Circle 自己的问题)。估值层与恐慌层沿用 v3 刻度。财报按发布日生效,无未来数据。分数是纪律工具,不是预测。</div>
+
+  <div class="score-wrap">
+    <div class="score-left">
+      {{s0.today}}
+      {{s0.num}}
+      <div class="score-outof">基础满分 100 · 超频上限 130</div>
+      {{s0.zone}}
+    </div>
+    {{s0.bars}}
+  </div>
+
+  {{s0.hint}}
+
+  {{s0.ladder}}
+
+  <div class="chart-card">
+    <h3>信号分历史 × 股价</h3>
+    <div class="cap">上: 股价,彩色点 = 当日处于买入分区(≥30 分) · 下: 信号分曲线与分区色带 · 可打分历史自 2025-11-12(此前上市财报不足 4 季)</div>
+    <div id="figScore" class="plot tall"></div>
+  </div>
+
+  <div class="chart-card">
+    <h3>回测 · 按分数纪律定投的成本</h3>
+    <div class="cap">规则: 分数 ≥ 阈值的每个交易日投入等额资金 · 虚线 = 现价 · 数据每日更新后自动重算,阈值的说服力持续接受新数据检验</div>
+    <div id="figBt" class="plot short"></div>
+  </div>
+
+  <div class="tbl-wrap"><table>
+    {{s0.bt_table}}
+  </table></div>
+  {{s0.bt_note}}
+
+  
+  <div class="tbl-wrap"><table>
+    {{s0.tier_table}}
+  </table></div>
+  <div class="tbl-note">价格标尺随每季财报自动重算 —— 「便宜」的标准跟着营收走,不用手改。</div>
+</section>
+
+<!-- ══ 01 USDC 基本面 ══ -->
+<section id="s1">
+  <div class="sec-head"><div class="sec-no">01</div><div class="sec-title">USDC 基本面</div></div>
+  <div class="sec-sub">USDC 是 Circle 储备收入的基数。供应量变化为「净发行/净销毁」(DefiLlama 净流通量口径,非链上总发行与总销毁的拆分)。</div>
+
+  {{s1.tiles}}
+
+  <div class="chart-card">
+    <h3>USDC 供应量与每日净发行 / 净销毁</h3>
+    <div class="cap">上: 供应量走势 · 下: 每日净变化(蓝=净发行,红=净销毁) · UTC 自然日</div>
+    <div id="figUsdc" class="plot tall"></div>
+  </div>
+
+  <div class="chart-card">
+    <h3>稳定币市占率变化</h3>
+    <div class="cap">USDC / USDT / 其他稳定币占美元稳定币总量的比例</div>
+    <div id="figShare" class="plot"></div>
+  </div>
+</section>
+
+<!-- ══ 02 营收与利润 ══ -->
+<section id="s2">
+  <div class="sec-head"><div class="sec-no">02</div><div class="sec-title">营收与利润 · 季度</div></div>
+  <div class="sec-sub">财报口径,来源 Circle IR 新闻稿与 SEC 10-Q/10-K。分别展示储备利息收入、其他营收与调整后 EBITDA。{{s2.next_earn}}</div>
+  {{s2.arc_note}}
+
+  
+  {{s2.tiles1}}
+
+  
+  {{s2.tiles2}}
+  
+
+  
+  <div class="chart-card">
+    {{s2.guide_title}}
+    <div class="cap">管理层最新口径;其他营收与 RLDC 利润率指引包含 ARC Token 预售收入,不能直接视为经常性业务增长。</div>
+    <div class="tbl-wrap"><table>
+      <thead><tr><th>指标</th><th>最新指引</th><th style="text-align:left">解读</th></tr></thead>
+      <tbody>
+        {{s2.guide_rows}}
+      </tbody>
+    </table></div>
+  </div>
+  
+
+  <div class="chart-card">
+    <h3>季度营收构成</h3>
+    <div class="cap">储备利息收入 + 其他营收(堆叠) · 悬停看环比/同比 · 2024 为上市前回填数据</div>
+    <div id="figRev" class="plot"></div>
+  </div>
+
+  <div class="tbl-wrap"><table>
+    <thead><tr><th>季度</th><th>储备利息收入</th><th>其他营收</th><th>总营收</th><th>QoQ</th><th>YoY</th><th>调整后EBITDA</th></tr></thead>
+    {{s2.q_table}}
+  </table></div>
+  {{s2.fin_note}}
+  
+</section>
+
+<!-- ══ 03 估值 ══ -->
+<section id="s3">
+  <div class="sec-head"><div class="sec-no">03</div><div class="sec-title">估值</div></div>
+  <div class="sec-sub">用财报口径的 TTM 数字给当前市值定位;P/S 代理(USDC×10Y×1.2)是日频参考,长期与财报口径互相校准。</div>
+
+  
+  {{s3.tiles}}
+  
+
+  <div class="chart-card">
+    <h3>P/S 走势</h3>
+    <div class="cap">财报口径 P/S(TTM,阶梯线,历史市值为近似值) 与 日频 P/S 代理(USDC×10Y×1.2)</div>
+    <div id="figPs" class="plot"></div>
+  </div>
+</section>
+
+<!-- ══ 04 技术面 ══ -->
+<section id="s4">
+  <div class="sec-head"><div class="sec-no">04</div><div class="sec-title">技术面</div></div>
+  <div class="sec-sub">股价相对关键均线的位置、RSI、距高低点的距离。CRCL 上市仅一年出头,{{s4.ma200_since}}。</div>
+
+  {{s4.tiles}}
+
+  <div class="chart-card">
+    <h3>股价与 MA120 / MA200</h3>
+    <div class="cap">日线收盘价 · 均线窗口不足的时段留空</div>
+    <div id="figPrice" class="plot"></div>
+  </div>
+
+  <div class="chart-card">
+    <h3>RSI 14</h3>
+    <div class="cap">虚线为 30 / 70 参考位</div>
+    <div id="figRsi" class="plot short"></div>
+  </div>
+</section>
+
+
+<!-- ══ 05 使用手册 ══ -->
+<section id="s5">
+  <div class="sec-head"><div class="sec-no">05</div><div class="sec-title">使用手册</div></div>
+  <div class="sec-sub">写给第一次打开这个看板的人: 它是什么、怎么读、以及它做不到什么。</div>
+
+  <div class="steps">
+    <div class="step"><div class="n">1</div><b>先看最顶上的「买入信号分」。</b><br>它把「CRCL 现在算不算便宜」压缩成一个 0–130 的分数: 基础 100 分,极端错杀时估值层可以「超频」到 130。分数每个交易日随数据自动重算,规则写死在代码里,没有人为干预。</div>
+    <div class="step"><div class="n">2</div><b>对照分区决定态度。</b><br>&lt;30 观望 · 30–45 偏低估 · 45–65 低估 · 65–85 极度低估 · ≥85 历史机遇。分数越高,按历史标准越接近「该贪婪」的时刻; 回测表显示的就是历史上按各档纪律买入的真实成本。</div>
+    <div class="step"><div class="n">3</div><b>想知道分数为什么是这个数,往下翻。</b><br>01–04 板块就是分数背后的原材料: USDC 是收入引擎,财报是赚钱能力,估值是贵贱标尺,技术面是价格位置。分数存疑时,用这四个板块交叉验证。</div>
+  </div>
+
+  <div class="warn"><b>使用前必读的三句话:</b> ① 分数是<b>纪律工具,不是水晶球</b>——它说的是「按历史标准现在便宜不便宜」,不是「明天涨还是跌」。② <b>分数高 ≠ 不再跌</b>: 2026 年 1 月那段 60+ 分买入后最深又跌了 21%,所以对应动作永远是「分批」,不是一把梭。③ CRCL 上市仅一年出头,回测的独立低估段只有 3–4 段,<b>样本很小</b>,回测表每天用新数据重算,结论可能被修正。</div>
+
+  <div class="tbl-wrap"><table>
+    <thead><tr><th>板块</th><th style="text-align:left">回答的问题</th><th style="text-align:left">重点看什么</th></tr></thead>
+    <tbody>
+      <tr><td>00 买入信号分</td><td style="text-align:left">现在算不算便宜、该不该行动</td><td style="text-align:left">分数与分区、三层分解条(哪层在给分/压分)、回测成本表</td></tr>
+      <tr><td>01 USDC 基本面</td><td style="text-align:left">收入引擎转得怎么样</td><td style="text-align:left">供应量在净发行还是净销毁、市占率对 USDT 是升是降</td></tr>
+      <tr><td>02 营收与利润</td><td style="text-align:left">公司真实赚钱能力如何</td><td style="text-align:left">季度营收和增速(QoQ/YoY)、调整后 EBITDA</td></tr>
+      <tr><td>03 估值</td><td style="text-align:left">当前价格贵还是便宜</td><td style="text-align:left">P/S(TTM) 与其历史分位、Coinbase 分成后剩多少</td></tr>
+      <tr><td>04 技术面</td><td style="text-align:left">价格处于什么位置</td><td style="text-align:left">与 MA120/200 的距离、RSI 是否恐慌、距高低点几何</td></tr>
+    </tbody>
+  </table></div>
+  <div class="tbl-note" style="margin-bottom:18px;">一句话记住这家公司: Circle 把用户换 USDC 的美元拿去买美债吃利息,<b style="color:var(--ink)">USDC 规模 × 利率 ≈ 它的营收</b>。所以看板反复盯的就是三件事: USDC 的量、给它的估值倍数、市场的情绪。</div>
+
+  <details class="dict">
+    <summary>名词小词典(第一次看必点)</summary>
+    <div class="dbody"><div class="tbl-wrap" style="border:none;margin-bottom:0;"><table>
+      <tbody>
+        <tr><td>USDC</td><td style="text-align:left">Circle 发行的美元稳定币,1 USDC ≈ 1 美元。用户拿美元换 USDC,Circle 把这些美元投进短期美债吃利息——这是它约九成的收入来源。</td></tr>
+        <tr><td>净发行 / 净销毁</td><td style="text-align:left">USDC 流通量的净增减。净发行 = 更多美元换成 USDC(收入基数变大); 净销毁 = 用户把 USDC 换回美元(基数缩水)。</td></tr>
+        <tr><td>市占率</td><td style="text-align:left">USDC 占全部美元稳定币的比例,主要对手是 USDT。份额变化比绝对量更能说明竞争力。</td></tr>
+        <tr><td>TTM</td><td style="text-align:left">Trailing Twelve Months,最近 4 个已发布财报季度加总的「过去一年」,避免被单季波动误导。</td></tr>
+        <tr><td>P/S</td><td style="text-align:left">市值 ÷ 年营收,即「市场愿意为 1 元年收入出多少钱」。本页标准来自上市以来的回测: 6x 以下算便宜,8x 以上估值层不给分。</td></tr>
+        <tr><td>调整后 EBITDA</td><td style="text-align:left">剔除利息、税、折旧摊销及一次性/非现金项目后的利润口径,Circle 官方披露,适合跨季度比较盈利能力。</td></tr>
+        <tr><td>FDV</td><td style="text-align:left">全稀释市值: 假设期权、受限股等未来全部变成股票后的总市值,比流通市值更保守。</td></tr>
+        <tr><td>Coinbase 分成</td><td style="text-align:left">Circle 要把储备利息收入的约六成分给 Coinbase 等分销渠道——看营收必须看「分成后剩多少」才是它自己的。</td></tr>
+        <tr><td>MA120 / MA200</td><td style="text-align:left">最近 120 / 200 个交易日的平均价,长期趋势参考线。价格在均线下方越远,说明离长期趋势越「冷」。</td></tr>
+        <tr><td>RSI</td><td style="text-align:left">0–100 的动量指标。低于 30 通常代表恐慌性超卖,高于 70 代表过热。本页只把它当「恐慌探测器」用。</td></tr>
+        <tr><td>历史分位</td><td style="text-align:left">当前值在上市以来所有数据里排第几(0–100%)。「P/S 处于 10% 分位」= 比上市以来 90% 的时间都便宜。</td></tr>
+        <tr><td>定投成本</td><td style="text-align:left">按某规则在每个符合条件的交易日投入相同金额,最终的平均买入价。回测表用它衡量各档纪律的效果。</td></tr>
+        <tr><td>实时口径</td><td style="text-align:left">财报数字只在「发布日之后」才参与打分,模拟当时真实能知道什么——保证分数和回测没有偷看未来。</td></tr>
+      </tbody>
+    </table></div></div>
+  </details>
+
+  <details class="dict">
+    <summary>常见问题 FAQ</summary>
+    <div class="dbody" style="padding:6px 14px 14px;">
+      <div class="faq"><div class="q">Q: 分数进了「偏低估」以上,是不是闭眼买就行?</div>不是。分区只陈述一个统计事实: 历史上在这些分数区间分批买入,成本不错。买不买、买多少,取决于你的资金、仓位和风险承受力——这些看板不知道,也不替你决定。</div>
+      <div class="faq"><div class="q">Q: 为什么信号分历史从 2025-11 才开始?</div>估值层需要「已发布满 4 个季度财报」才能计算,Circle 2025 年 6 月才上市,首个凑齐 4 季财报的日子是 2025-11-12。上市头几个月的分数永远补不出来,这是诚实,不是缺陷。</div>
+      <div class="faq"><div class="q">Q: 为什么这里的 P/S 和其他网站不一样?</div>口径不同。本页分母用「已发布的过去 4 季真实营收」,不少网站用未来预估营收; 分子的市值口径(流通/全稀释)也可能不同。页尾「口径说明」有完整定义,所有数字可复核。</div>
+      <div class="faq"><div class="q">Q: 昨天的分数和今天差好几分,正常吗?</div>正常。股价、USDC 供应、RSI 每天都在变,分数跟着变; 财报发布日前后,估值层的分母(TTM 营收)还会跳一档。回测成本表也会随新数据每天重算。</div>
+      <div class="faq"><div class="q">Q: 这套分数能用在别的股票上吗?</div>不能直接搬。阈值(6x 便宜、8x 不给分等)是用 CRCL 自己的历史校准的,换一只股票,生意模式和估值中枢都不同,必须重新回测。</div>
+      <div class="faq"><div class="q">Q: 数据多久更新一次?</div>股价与衍生指标在美股交易日收盘后更新; USDC 数据每日更新; 财报数据每季度发布后人工核录(下一份: 2026Q4 · 待 Circle 官方定档)。</div>
+      <div class="faq" style="margin-bottom:0;"><div class="q">Q: 我能照着这个买吗?</div>本页是作者的个人数据面板与纪律工具,规则和口径全部公开、可复核,但<b style="color:var(--ink)">不构成任何投资建议</b>。加密相关股票波动极大,历史上 CRCL 从高点最深跌过 81%,请只用亏得起的钱做决定。</div>
+    </div>
+  </details>
+</section>
+
+<!-- ══ 尾部 ══ -->
+<footer>
+  <h4>口径说明</h4>
+  <ul>
+    <li>历史市值 = 历史收盘价 × 当前隐含股数(Nasdaq 市值÷现价),忽略股数历史变化,是近似值;当前市值用最新可得股本 × Nasdaq 即时报价。</li>
+    <li>P/S(TTM) = 流通市值 ÷ 最近 4 个已报告季度总营收,财报间隔期内为阶梯状;P/S 代理 = 市值 ÷ (USDC×10Y×1.2),日频但只是储备收益的粗略模型。</li>
+    <li>调整后 EBITDA: Circle 于 2026Q1 修改定义(加回股权激励相关工资税),本页 2025 起采用新口径可比序列,2024 为旧口径原始披露。</li>
+    <li>USDC「净发行/净销毁」为 DefiLlama 净流通量变化,非链上总发行与总销毁的拆分。</li>
+    <li>全流通市值 FDV 用季度加权平均稀释股数作代理(Circle 未披露单一 fully diluted 总数)。</li>
+    <li>买入信号分: 估值层用「实时口径 P/S」——财报按发布日生效,与估值板块按季度末对齐的 P/S(TTM) 在财报空窗期数值不同,前者才是当时真实可知的。阈值由 2025-11 → 2026-07 回测校准(样本内、独立行情段仅 3–4 段),仅为个人纪律参考,不构成预测或投资建议。</li>
+  </ul>
+  <h4>数据来源</h4>
+  <ul>
+    <li>股价: Yahoo Finance · 市值快照: Nasdaq · USDC/USDT/稳定币总量: DefiLlama · 10Y 国债: 美国财政部</li>
+    <li>季度财务: Circle IR 新闻稿 + SEC EDGAR(10-Q / 10-K / 424B4),人工核录于 {{footer.fin_updated}}</li>
+  </ul>
+  <p style="margin-top:18px;">仅为个人数据监控,不构成投资建议 · {{footer.gen_utc}} · 作者 子琦 · <a href="https://x.com/Seanzhao1105" target="_blank" rel="noopener">𝕏 @Seanzhao1105</a></p>
+</footer>
+
+</div>
+
+<script>
+var CD = __CD_JSON__;
+
+// ─── 公共样式 ───
+var INK = '#c3c2b7', MUT = '#898781', GRID = '#2c2c2a', CARD = '#1a1a19';
+var BLUE = '#3987e5', ORANGE = '#d95926', AQUA = '#199e70', VIOLET = '#9085e9', RED = '#e66767', WHITE = '#ffffff';
+var CONFIG = { displayModeBar: false, responsive: true };
+
+// 手机端(≤700px)用更紧凑的图表参数;跨断点时会整体重绘,桌面端参数不变
+var MOBILE = window.matchMedia('(max-width: 700px)').matches;
+
+function baseLayout(extra) {
+  var l = {
+    paper_bgcolor: CARD, plot_bgcolor: CARD,
+    font: { family: 'system-ui, -apple-system, "PingFang SC", "Segoe UI", sans-serif', color: INK, size: MOBILE ? 10.5 : 12 },
+    margin: MOBILE ? { l: 42, r: 8, t: 8, b: 32 } : { l: 56, r: 16, t: 8, b: 40 },
+    hovermode: 'x unified',
+    hoverlabel: { bgcolor: '#0d0d0d', bordercolor: GRID, font: { color: '#ffffff', size: MOBILE ? 11 : 12 } },
+    xaxis: { gridcolor: GRID, linecolor: GRID, zeroline: false, tickfont: { color: MUT }, nticks: MOBILE ? 5 : undefined },
+    yaxis: { gridcolor: GRID, linecolor: GRID, zeroline: false, tickfont: { color: MUT } },
+    legend: { orientation: 'h', y: 1.08, x: 0, font: { color: INK, size: MOBILE ? 11 : 12 } },
+    showlegend: true,
+  };
+  for (var k in (extra || {})) l[k] = extra[k];
+  return l;
+}
+
+// ─── 区间筛选 ───
+var RANGE = 'all';
+function cutoff() {
+  if (RANGE === 'all') return null;
+  var lastD = CD.d[CD.d.length - 1];
+  var t = new Date(lastD + 'T00:00:00Z').getTime() - Number(RANGE) * 86400000;
+  return new Date(t).toISOString().slice(0, 10);
+}
+function sliceBy(dates, arrs) {
+  var c = cutoff();
+  if (!c) return { d: dates, a: arrs };
+  var i0 = 0;
+  for (var i = 0; i < dates.length; i++) { if (dates[i] >= c) { i0 = i; break; } }
+  return { d: dates.slice(i0), a: arrs.map(function (a) { return a.slice(i0); }) };
+}
+
+// 金额格式: <$1B 显示 $xxxM,否则 $x.xxB(Plotly SI 格式会把十亿显示成 G,所以自己拼)
+function fmtDollar(v) {
+  if (v == null) return '—';
+  var sign = v < 0 ? '-' : '+', a = Math.abs(v);
+  if (a >= 1e9) return sign + '$' + (a / 1e9).toFixed(2) + 'B';
+  return sign + '$' + (a / 1e6).toFixed(0) + 'M';
+}
+
+// ─── 图1: USDC 供应 + 每日净发行/销毁(上下两屏,共享 x,各自单轴) ───
+function drawUsdc() {
+  var s = sliceBy(CD.ud, [CD.uv, CD.udelta]);
+  var supplyB = s.a[0].map(function (v) { return v == null ? null : v / 1e9; });
+  var deltaB  = s.a[1].map(function (v) { return v == null ? null : v / 1e9; });
+  var supply = { x: s.d, y: supplyB, type: 'scatter', mode: 'lines', name: 'USDC 供应量',
+    line: { color: BLUE, width: 2 },
+    hovertemplate: '$%{y:.2f}B<extra>供应量</extra>' };
+  var colors = s.a[1].map(function (v) { return v != null && v < 0 ? RED : BLUE; });
+  var deltaTxt = s.a[1].map(fmtDollar);
+  var delta = { x: s.d, y: deltaB, type: 'bar', name: '日净变化', marker: { color: colors },
+    xaxis: 'x', yaxis: 'y2', customdata: deltaTxt, hovertemplate: '%{customdata}<extra>日净变化</extra>' };
+  var layout = baseLayout({
+    grid: { rows: 2, columns: 1, subplots: [['xy'], ['xy2']], roworder: 'top to bottom' },
+    yaxis:  { domain: [0.42, 1], gridcolor: GRID, linecolor: GRID, zeroline: false, tickfont: { color: MUT }, tickprefix: '$', ticksuffix: 'B' },
+    yaxis2: { domain: [0, 0.30], gridcolor: GRID, linecolor: GRID, zerolinecolor: GRID, tickfont: { color: MUT }, tickprefix: '$', ticksuffix: 'B' },
+    showlegend: false,
+  });
+  Plotly.react('figUsdc', [supply, delta], layout, CONFIG);
+}
+
+// ─── 图2: 稳定币占比 ───
+function drawShare() {
+  var s = sliceBy(CD.d, [CD.usdcShare, CD.usdtShare, CD.otherShare]);
+  var mk = function (y, name, color, w) {
+    return { x: s.d, y: y, type: 'scatter', mode: 'lines', name: name,
+      line: { color: color, width: w || 2 }, hovertemplate: '%{y:.1f}%<extra>' + name + '</extra>' };
+  };
+  var layout = baseLayout({});
+  layout.yaxis.ticksuffix = '%';
+  Plotly.react('figShare', [mk(s.a[1], 'USDT', AQUA), mk(s.a[0], 'USDC', BLUE), mk(s.a[2], '其他', MUT)], layout, CONFIG);
+}
+
+// ─── 图3: 季度营收堆叠 ───
+function drawRev() {
+  var qs = CD.quarters.filter(function (q) { return q.reported; });
+  var x = qs.map(function (q) { return q.q; });
+  var fmtQoQ = function (v) { return v == null ? '—' : (v >= 0 ? '+' : '') + v.toFixed(1) + '%'; };
+  var toM = function (v) { return v == null ? null : v / 1e6; };
+  var custom = qs.map(function (q) { return [fmtQoQ(q.qoq), fmtQoQ(q.yoy)]; });
+  var reserve = { x: x, y: qs.map(function (q) { return toM(q.reserve); }), name: '储备利息收入', type: 'bar',
+    marker: { color: BLUE }, customdata: custom,
+    hovertemplate: '$%{y:,.0f}M<br>总营收环比 %{customdata[0]} · 同比 %{customdata[1]}<extra>储备利息收入</extra>' };
+  var other = { x: x, y: qs.map(function (q) { return toM(q.other); }), name: '其他营收', type: 'bar',
+    marker: { color: ORANGE }, hovertemplate: '$%{y:,.0f}M<extra>其他营收</extra>' };
+  var layout = baseLayout({ barmode: 'stack', bargap: 0.45 });
+  layout.yaxis.tickprefix = '$';
+  layout.yaxis.ticksuffix = 'M';
+  layout.xaxis.gridcolor = 'rgba(0,0,0,0)';
+  // 未发布季度: 画一个占位注释
+  var pend = CD.quarters.filter(function (q) { return !q.reported; });
+  if (pend.length) {
+    layout.annotations = pend.map(function (q) {
+      return { x: q.q, y: 0, yref: 'y', text: '待财报', showarrow: false, yshift: 16, font: { color: MUT, size: 11 } };
+    });
+    layout.xaxis.categoryorder = 'array';
+    layout.xaxis.categoryarray = CD.quarters.map(function (q) { return q.q; });
+    reserve.x = reserve.x.concat(pend.map(function (q) { return q.q; }));
+    reserve.y = reserve.y.concat(pend.map(function () { return null; }));
+  }
+  Plotly.react('figRev', [reserve, other], layout, CONFIG);
+}
+
+// ─── 图4: P/S 走势 ───
+function drawPs() {
+  var s = sliceBy(CD.d, [CD.psTTM, CD.psProxy]);
+  var ttm = { x: s.d, y: s.a[0], type: 'scatter', mode: 'lines', name: 'P/S (TTM 财报口径)',
+    line: { color: BLUE, width: 2, shape: 'hv' }, hovertemplate: '%{y:.2f}x<extra>P/S TTM</extra>' };
+  var proxy = { x: s.d, y: s.a[1], type: 'scatter', mode: 'lines', name: 'P/S 日频代理',
+    line: { color: VIOLET, width: 1.2, dash: 'dot' }, hovertemplate: '%{y:.2f}x<extra>P/S 代理</extra>' };
+  var layout = baseLayout({});
+  layout.yaxis.ticksuffix = 'x';
+  Plotly.react('figPs', [ttm, proxy], layout, CONFIG);
+}
+
+// ─── 图5: 股价 + 均线 ───
+function drawPrice() {
+  var s = sliceBy(CD.d, [CD.close, CD.ma120, CD.ma200]);
+  var close = { x: s.d, y: s.a[0], type: 'scatter', mode: 'lines', name: '收盘价',
+    line: { color: WHITE, width: 2 }, hovertemplate: '%{y:$.2f}<extra>收盘价</extra>' };
+  var m120 = { x: s.d, y: s.a[1], type: 'scatter', mode: 'lines', name: 'MA120',
+    line: { color: ORANGE, width: 1.5 }, hovertemplate: '%{y:$.2f}<extra>MA120</extra>' };
+  var m200 = { x: s.d, y: s.a[2], type: 'scatter', mode: 'lines', name: 'MA200',
+    line: { color: VIOLET, width: 1.5 }, hovertemplate: '%{y:$.2f}<extra>MA200</extra>' };
+  var layout = baseLayout({});
+  layout.yaxis.tickformat = '$.0f';
+  // ATH / 低点参考点(全部区间时标注)
+  if (RANGE === 'all') {
+    layout.annotations = [
+      { x: CD.athDate, y: CD.ath, text: 'ATH $' + CD.ath.toFixed(0), showarrow: false, yshift: 14, font: { color: MUT, size: 11 } },
+      { x: CD.lowDate, y: CD.low, text: '低点 $' + CD.low.toFixed(0), showarrow: false, yshift: -14, font: { color: MUT, size: 11 } },
+    ];
+  }
+  Plotly.react('figPrice', [close, m120, m200], layout, CONFIG);
+}
+
+// ─── 图6: RSI ───
+function drawRsi() {
+  var s = sliceBy(CD.d, [CD.rsi]);
+  var rsi = { x: s.d, y: s.a[0], type: 'scatter', mode: 'lines', name: 'RSI14',
+    line: { color: BLUE, width: 1.8 }, hovertemplate: '%{y:.1f}<extra>RSI14</extra>' };
+  var layout = baseLayout({ showlegend: false });
+  layout.yaxis.range = [0, 100];
+  layout.shapes = [30, 70].map(function (y) {
+    return { type: 'line', xref: 'paper', x0: 0, x1: 1, y0: y, y1: y, line: { color: MUT, width: 1, dash: 'dot' } };
+  });
+  Plotly.react('figRsi', [rsi], layout, CONFIG);
+}
+
+// ─── 图0a: 信号分历史 × 股价(上下两屏,共享 x,各自单轴) ───
+function zoneMeta(t) {
+  if (t == null || !CD.scoring) return null;
+  var zs = CD.scoring.zones;
+  for (var i = 0; i < zs.length; i++) { if (t >= zs[i].min) return zs[i]; }
+  return zs[zs.length - 1];
+}
+function drawScore() {
+  if (!CD.scoring) return;
+  var s = sliceBy(CD.d, [CD.close, CD.st, CD.sb]);
+  var close = { x: s.d, y: s.a[0], type: 'scatter', mode: 'lines', name: '收盘价',
+    line: { color: WHITE, width: 1.6 }, hovertemplate: '%{y:$.2f}<extra>收盘价</extra>' };
+  var traces = [close];
+  // 买入分区(≥45)的日子,按分区着色标在价格线上
+  var groups = {};
+  for (var i = 0; i < s.d.length; i++) {
+    var t = s.a[1][i];
+    if (t == null || t < CD.minBuy) continue;
+    var z = zoneMeta(t);
+    if (!groups[z.name]) groups[z.name] = { z: z, x: [], y: [], c: [] };
+    groups[z.name].x.push(s.d[i]); groups[z.name].y.push(s.a[0][i]); groups[z.name].c.push(Math.round(t));
+  }
+  CD.scoring.zones.slice().reverse().forEach(function (z) {
+    var g = groups[z.name];
+    if (!g) return;
+    traces.push({ x: g.x, y: g.y, type: 'scatter', mode: 'markers', name: z.name,
+      marker: { color: z.color, size: MOBILE ? 5 : 6.5, line: { color: '#0d0d0d', width: 0.5 } },
+      customdata: g.c, hovertemplate: '%{y:$.2f} · %{customdata}分<extra>' + z.name + '</extra>' });
+  });
+  traces.push({ x: s.d, y: s.a[1], type: 'scatter', mode: 'lines', name: '信号分',
+    yaxis: 'y2', line: { color: WHITE, width: 1.8 }, showlegend: false, customdata: s.a[2],
+    hovertemplate: '%{y:.0f}分 (估值%{customdata[0]} · RSI%{customdata[1]} · 基本面%{customdata[2]})<extra>信号分</extra>' });
+  var layout = baseLayout({
+    grid: { rows: 2, columns: 1, subplots: [['xy'], ['xy2']], roworder: 'top to bottom' },
+    yaxis:  { domain: [0.46, 1], gridcolor: GRID, linecolor: GRID, zeroline: false, tickfont: { color: MUT }, tickformat: '$.0f' },
+    yaxis2: { domain: [0, 0.36], range: [0, 100], gridcolor: 'rgba(0,0,0,0)', linecolor: GRID, zeroline: false, tickfont: { color: MUT } },
+  });
+  // 分区色带 + 右侧分区名(下屏)
+  var zs = CD.scoring.zones;
+  layout.shapes = [];
+  layout.annotations = [];
+  for (var j = 0; j < zs.length; j++) {
+    var y0 = zs[j].min, y1 = j === 0 ? 100 : zs[j - 1].min;
+    if (y0 >= 100) continue;
+    y1 = Math.min(y1, 100);
+    layout.shapes.push({ type: 'rect', xref: 'paper', x0: 0, x1: 1, yref: 'y2', y0: y0, y1: y1,
+      fillcolor: zs[j].color, opacity: 0.10, line: { width: 0 } });
+    layout.annotations.push({ xref: 'paper', x: 0.995, xanchor: 'right', yref: 'y2', y: (y0 + y1) / 2,
+      text: zs[j].name, showarrow: false, font: { color: zs[j].color, size: MOBILE ? 9 : 10 }, opacity: 0.9 });
+  }
+  Plotly.react('figScore', traces, layout, CONFIG);
+}
+
+// ─── 图0b: 回测 —— 按分数纪律定投的成本(静态,不受区间筛选) ───
+function drawBacktest() {
+  if (!CD.bt) return;
+  var lastClose = CD.close[CD.close.length - 1];
+  var rows = CD.bt.thresholds.filter(function (r) { return r.days > 0; });
+  var cats = ['同期每天都买'], costs = [CD.bt.baselineCost], colors = [MUT],
+      cd = [[CD.bt.scoredDays, '—', (CD.bt.baselineVsNowPct >= 0 ? '+' : '') + CD.bt.baselineVsNowPct.toFixed(1) + '%']];
+  rows.forEach(function (r) {
+    cats.push('≥' + r.th + '分才买');
+    costs.push(r.cost);
+    colors.push(zoneMeta(r.th).color);
+    cd.push([r.days, r.segments, (r.vsNowPct >= 0 ? '+' : '') + r.vsNowPct.toFixed(1) + '%']);
+  });
+  var bar = { x: costs, y: cats, type: 'bar', orientation: 'h',
+    marker: { color: colors, opacity: 0.88 },
+    text: costs.map(function (c) { return '$' + c.toFixed(1); }), textposition: 'outside', textfont: { color: INK, size: MOBILE ? 10.5 : 12 },
+    customdata: cd,
+    hovertemplate: '定投成本 $%{x:.2f} · 触发 %{customdata[0]} 天(%{customdata[1]} 段) · 对现价 %{customdata[2]}<extra>%{y}</extra>' };
+  var layout = baseLayout({ showlegend: false, hovermode: 'y' });
+  layout.margin = MOBILE ? { l: 88, r: 48, t: 8, b: 32 } : { l: 118, r: 46, t: 8, b: 40 };
+  layout.yaxis.autorange = 'reversed';
+  layout.xaxis.tickprefix = '$';
+  layout.shapes = [{ type: 'line', x0: lastClose, x1: lastClose, yref: 'paper', y0: 0, y1: 1,
+    line: { color: INK, width: 1, dash: 'dot' } }];
+  layout.annotations = [{ x: lastClose, yref: 'paper', y: 1.03, text: '现价 $' + lastClose.toFixed(2),
+    showarrow: false, font: { color: INK, size: 11 } }];
+  Plotly.react('figBt', [bar], layout, CONFIG);
+}
+
+function drawAll() { drawScore(); drawUsdc(); drawShare(); drawPs(); drawPrice(); drawRsi(); }
+
+// 区间按钮
+document.querySelectorAll('#rangeCtl button').forEach(function (btn) {
+  btn.addEventListener('click', function () {
+    document.querySelectorAll('#rangeCtl button').forEach(function (b) { b.classList.remove('on'); });
+    btn.classList.add('on');
+    RANGE = btn.dataset.r;
+    drawAll();
+  });
+});
+
+drawAll();
+drawRev();      // 季度图不受区间筛选影响
+drawBacktest(); // 回测图同样静态
+
+// 跨越手机/桌面断点(转屏、拖窗口)时用对应参数整体重绘
+window.matchMedia('(max-width: 700px)').addEventListener('change', function (e) {
+  MOBILE = e.matches;
+  drawAll(); drawRev(); drawBacktest();
+});
+</script>
+</body>
+</html>
